@@ -178,6 +178,35 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- 下载 ----------
 
+    def resolve_final_url(self, url, headers):
+        """服务端解析重定向链至最终地址(浏览器 CORS 无法通过无 ACAO 的中间 302)。"""
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, newheaders, newurl):
+                return None
+
+        opener = urllib.request.build_opener(NoRedirect)
+        cur = url
+        try:
+            for _ in range(5):
+                req = urllib.request.Request(cur, headers=dict(headers or {}))
+                req.add_header("User-Agent", UA_DESKTOP)
+                req.add_header("Range", "bytes=0-0")
+                try:
+                    with opener.open(req, timeout=20) as r:
+                        r.read(0)
+                        return cur
+                except urllib.error.HTTPError as e:
+                    loc = e.headers.get("Location")
+                    if not loc:
+                        return cur
+                    cur = urllib.parse.urljoin(cur, loc)
+                except (urllib.error.URLError, OSError):
+                    return cur
+        except Exception:  # noqa: BLE001
+            pass
+        return cur
+
     def handle_download(self, qs):
         key = (qs.get("platform") or [""])[0]
         mod = platforms.get(key)
@@ -219,10 +248,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001
             headers = {}
 
-        # 302 直连(仅单段;多段自动转中转拼接)
+        # 302 直连(仅单段;多段自动转中转拼接)。
+        # 中间跳 302 常不带 ACAO,浏览器 fetch 会在跳转处被 CORS 拦截,
+        # 故服务端先解析到最终 CDN 地址,让浏览器只面对单跳。
         if mode == "redirect" and len(urls) == 1:
+            target = self.resolve_final_url(urls[0], headers)
             self.send_response(302)
-            self.send_header("Location", urls[0])
+            self.send_header("Location", target)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
