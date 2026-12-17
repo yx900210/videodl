@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>好看 · 暂时支持5类平台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236366f1'/%3E%3Cpath d='M12.6 9.4l10 6.6-10 6.6z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #17181c; --muted: #6f747d;
+    --border: #e6e8ec; --accent1: #6366f1; --accent2: #8b5cf6;
+    --danger: #e5484d; --warn-bg: #fff8e6; --warn-border: #f5e0a3; --warn-text: #9a6b00;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114; --card: #1a1c20; --text: #eceef1; --muted: #8a8f98;
+      --border: #2a2d33; --danger: #ff6369;
+      --warn-bg: #2b2410; --warn-border: #4d3f16; --warn-text: #e8c26a;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background:
+      radial-gradient(70% 45% at 50% -8%, rgba(99,102,241,.09), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+  }
+  /* 应用面板:边框 + 居中,消除空旷感 */
+  .wrap {
+    width: 100%; max-width: 540px; margin: auto;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 26px 22px 22px;
+    box-shadow: var(--shadow);
+  }
+
+  /* 头部 */
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(99,102,241,.4);
+  }
+  .logo svg { width: 40px; height: 40px; fill: #fff; }
+  header h1 { font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+  .header-sub { font-size: 12px; color: var(--muted); margin-left: 2px; align-self: center; padding-top: 4px; }
+
+  /* 输入区:面板内的下沉式输入组 */
+  .searchbar {
+    display: flex; gap: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 6px;
+    transition: border-color .15s;
+  }
+  .searchbar:focus-within { border-color: var(--accent1); }
+  .searchbar input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--text); font-size: 15px; padding: 10px 12px;
+  }
+  .searchbar input::placeholder { color: var(--muted); }
+  .clear-btn {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+  }
+  .clear-btn:hover { background: var(--bg); color: var(--text); }
+  .clear-btn svg { width: 15px; height: 15px; fill: currentColor; }
+  .clear-btn[hidden] { display: none; }
+  .btn-parse {
+    border: none; border-radius: 10px; padding: 0 22px; font-size: 15px; font-weight: 600;
+    color: #fff; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    transition: opacity .15s, transform .1s;
+  }
+  .btn-parse:hover { opacity: .92; }
+  .btn-parse:active { transform: scale(.97); }
+  .btn-parse:disabled { opacity: .55; cursor: default; }
+  .btn-parse .spin {
+    display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px;
+    border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%;
+    animation: rot .7s linear infinite;
+  }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  .underbar { display: flex; align-items: center; gap: 8px; margin: 10px 2px 0; min-height: 24px; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+  .gear-btn {
+    margin-left: auto; border: none; background: transparent; color: var(--muted);
+    cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 8px; border-radius: 8px; transition: color .15s, background .15s;
+  }
+  .gear-btn:hover { color: var(--text); background: var(--card); }
+  .gear-btn svg { width: 14px; height: 14px; fill: currentColor; }
+  .gear-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .gear-btn .dot.on { background: #30a46c; }
+
+  /* 平台 logo 徽章 */
+  .pf { display: inline-flex; align-items: center; gap: 5px; }
+  .pf-tile {
+    width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pf-tile svg { width: 13px; height: 13px; }
+  .hints .pf-tile { width: 22px; height: 22px; }
+  .hints .pf-tile svg { width: 15px; height: 15px; }
+  .pf-name { font-size: 12px; font-weight: 600; color: var(--text); }
+
+  /* 凭证浮窗 */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(10,12,16,.45); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    animation: fade .16s ease-out;
+  }
+  .modal-overlay[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; } }
+  .modal {
+    width: 100%; max-width: 420px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    box-shadow: 0 12px 40px rgba(10,12,16,.25);
+    animation: rise .2s ease-out; max-height: 86dvh; overflow-y: auto;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 650; margin-bottom: 14px;
+  }
+  .modal-close {
+    border: none; background: transparent; color: var(--muted); font-size: 20px;
+    line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+  }
+  .modal-close:hover { color: var(--text); background: var(--bg); }
+  .cred { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .cred-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .cred-head .pf-name { font-size: 13px; }
+  .help-btn {
+    margin-left: auto; width: 17px; height: 17px; border-radius: 50%;
+    border: 1.4px solid var(--muted); background: transparent; color: var(--muted);
+    font-size: 10.5px; font-weight: 700; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: color .15s, border-color .15s;
+  }
+  .help-btn:hover, .help-btn.on { color: var(--accent1); border-color: var(--accent1); }
+  .help-tip {
+    margin-top: 9px; padding: 8px 10px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 12px; line-height: 1.6; color: var(--muted);
+    animation: pop .15s ease-out;
+  }
+  .cred-view { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+  .cred-view code {
+    flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12px;
+    color: var(--muted); background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cred-view code.set { color: var(--text); }
+  .cred-view button, .cred-btns button {
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  }
+  .cred-view button:hover, .cred-btns button:hover { border-color: var(--accent1); color: var(--accent1); }
+  .cred-btns { display: flex; gap: 8px; margin-top: 9px; }
+  .cred-btns .primary {
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    color: #fff; border: none;
+  }
+  .cred-btns .primary:hover { opacity: .92; color: #fff; }
+  .cred textarea {
+    width: 100%; min-height: 64px; margin-top: 9px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg); color: var(--text);
+    font-size: 13px; padding: 9px 11px; resize: vertical; outline: none;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .cred textarea:focus { border-color: var(--accent1); }
+  .cred-status { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* 提示条 */
+  .notice {
+    display: none; margin-top: 14px; padding: 11px 14px; border-radius: 12px;
+    font-size: 13.5px; line-height: 1.55; word-break: break-all;
+  }
+  .notice.error { display: block; background: rgba(229,72,77,.09); background: color-mix(in srgb, var(--danger) 9%, transparent); color: var(--danger); }
+  .notice.warn { display: block; background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
+
+  /* 支持平台 logo(输入框上方) */
+  .hints { display: flex; gap: 12px; margin: 0 2px 14px; flex-wrap: wrap; }
+  .hints .pf { opacity: .8; transition: opacity .15s, transform .15s; }
+  .hints.detecting .pf:not(.hot) { opacity: .4; }
+  .hints .pf.hot { opacity: 1; transform: scale(1.1); }
+  .hints .pf.hot .pf-tile { box-shadow: 0 0 0 2px var(--accent1); }
+
+  /* 焦点可见性 */
+  .btn-parse:focus-visible, .btn-dl:focus-visible, .btn-direct:focus-visible,
+  .gear-btn:focus-visible, .cred-view button:focus-visible, .cred-btns button:focus-visible {
+    outline: 2px solid var(--accent1); outline-offset: 2px;
+  }
+
+  /* 移动端:16px 防止 iOS 聚焦缩放 */
+  @media (max-width: 600px) {
+    .searchbar input, .opts select, .cred textarea { font-size: 16px; }
+  }
+
+  /* 小屏布局收紧 */
+  @media (max-width: 520px) {
+    .wrap { border-radius: 16px; padding: 20px 16px 16px; }
+    header { margin-bottom: 16px; }
+    .opts { flex-direction: column; }
+    .result { padding: 12px; }
+    .result-head { gap: 10px; }
+    .cover { width: 76px; height: 76px; }
+    .actions { gap: 8px; }
+    .modal { padding: 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* 结果卡片:面板内的内嵌面 */
+  .result {
+    display: none; margin-top: 14px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px;
+  }
+  .result.show { display: block; animation: rise .22s ease-out; }
+  @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+  .result-head { display: flex; gap: 14px; }
+  .cover {
+    width: 92px; height: 92px; border-radius: 12px; object-fit: cover;
+    background: var(--border); flex-shrink: 0;
+  }
+  .meta { flex: 1; min-width: 0; }
+  .meta .title {
+    font-size: 16px; font-weight: 650; line-height: 1.4; word-break: break-all;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .meta .byline { display: flex; align-items: center; gap: 8px; margin-top: 7px; min-width: 0; }
+  .meta .byline .author {
+    font-size: 13px; font-weight: 550; color: var(--text); opacity: .82;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .meta .stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+  .meta .stat {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .meta .stat svg { width: 13px; height: 13px; flex-shrink: 0; opacity: .8; }
+
+  .opts { display: none; gap: 8px; margin-top: 14px; }
+  .opts.show { display: flex; }
+  .opts select {
+    flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); color: var(--text); font-size: 13.5px; padding: 9px 10px;
+    outline: none; cursor: pointer;
+  }
+  .opts select:focus { border-color: var(--accent1); }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn-dl {
+    flex: 1.6; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 650;
+    color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn-dl:hover { opacity: .92; }
+  .btn-dl:active { transform: scale(.98); }
+  .btn-dl svg { width: 16px; height: 16px; fill: #fff; }
+  .btn-direct {
+    flex: 1; border: 1px solid var(--border); border-radius: 12px; padding: 13px;
+    font-size: 14.5px; font-weight: 550; background: transparent; color: var(--text);
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .btn-direct:hover { border-color: var(--accent1); color: var(--accent1); }
+  .dl-status { margin-top: 10px; font-size: 12.5px; color: var(--muted); text-align: center; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M9 7.2l9 4.8-9 4.8z" fill="#fff"/>
+      </svg>
+    </div>
+    <h1>好看</h1>
+    <span class="header-sub">暂时支持5类平台</span>
+  </header>
+
+  <div class="hints" id="hints"></div>
+
+  <div class="searchbar">
+    <input id="urlInput" type="text" placeholder="粘贴链接或分享口令" autocomplete="off"
+           autocorrect="off" spellcheck="false">
+    <button class="clear-btn" id="btnClearInput" aria-label="清除" hidden>
+      <svg viewBox="0 0 24 24"><path d="M8.6 7.2L12 10.6l3.4-3.4 1.4 1.4-3.4 3.4 3.4 3.4-1.4 1.4-3.4-3.4-3.4 3.4-1.4-1.4 3.4-3.4-3.4-3.4z"/></svg>
+    </button>
+    <button class="btn-parse" id="btnParse">解析</button>
+  </div>
+
+  <div class="underbar">
+    <button class="gear-btn" id="btnGear" title="设置" aria-label="设置" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.7L4.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.7l2 3.4a.5.5 0 0 0 .6.2l2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.4a.5.5 0 0 0-.1-.7zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>
+      设置<span class="dot" id="cookieDot"></span>
+    </button>
+  </div>
+
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+  <div class="result" id="result">
+    <div class="result-head">
+      <img class="cover" id="cover" alt="" referrerpolicy="no-referrer">
+      <div class="meta">
+        <div class="title" id="title"></div>
+        <div class="byline">
+          <span class="author" id="author"></span>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+    <div class="opts" id="optsRow">
+      <select id="qualitySel" aria-label="清晰度"></select>
+      <select id="pageSel" aria-label="分P"></select>
+    </div>
+    <div class="actions" id="actionsRow">
+      <button class="btn-dl" id="btnDownload">
+        <svg viewBox="0 0 24 24"><path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-8 2h16v2H4z"/></svg>
+        下载
+      </button>
+      <button class="btn-direct" id="btnDirect">直链</button>
+    </div>
+    <div class="dl-status" id="dlStatus" role="status"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="凭证设置">
+    <div class="modal-head">
+      <span>凭证设置</span>
+      <button class="modal-close" id="btnModalClose" aria-label="关闭">&#215;</button>
+    </div>
+
+    <div class="cred">
+      <div class="cred-head">
+        <span class="pf-tile" style="background:#fff;border:1px solid var(--border)"><svg viewBox="0 0 24 24"><ellipse cx="8.7" cy="12" rx="4.4" ry="7" fill="none" stroke="#F5993E" stroke-width="2.3"/><ellipse cx="15.3" cy="12" rx="4.4" ry="7" fill="none" stroke="#F5993E" stroke-width="2.3"/></svg></span>
+        <span class="pf-name">视频号 · 元宝 Cookie</span>
+        <button class="help-btn" data-tip="ybHelp" aria-label="获取方法">?</button>
+      </div>
+      <div class="help-tip" id="ybHelp" hidden>登录元宝网页版 yuanbao.tencent.com,F12 → Application → Cookies,找到 hy_user 与 hy_token,整行粘贴到下方输入框。建议使用小号。</div>
+      <div class="cred-view" id="ybView">
+        <code id="ybMask">未配置</code>
+        <button id="ybEditBtn">修改</button>
+      </div>
+      <div id="ybEdit" hidden>
+        <textarea id="ybCookie" placeholder="hy_user=…; hy_token=…"></textarea>
+        <div class="cred-btns">
+          <button class="primary" id="ybSave">保存</button>
+          <button id="ybCancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cred">
+      <div class="cred-head">
+        <span class="pf-tile" style="background:#fb7299"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.2 3.8l2.8 3M15.8 3.8l-2.8 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M9.3 12.2v2.6M14.7 12.2v2.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <span class="pf-name">B站 · SESSDATA</span>
+        <button class="help-btn" data-tip="bsHelp" aria-label="获取方法">?</button>
+      </div>
+      <div class="help-tip" id="bsHelp" hidden>登录 bilibili.com 后,F12 → Application → Cookies → bilibili.com,找到 SESSDATA 并复制其值。不配置也可用,清晰度上限 720P。</div>
+      <div class="cred-view" id="bsView">
+        <code id="bsMask">未配置</code>
+        <button id="bsEditBtn">修改</button>
+      </div>
+      <div id="bsEdit" hidden>
+        <textarea id="biliSess" placeholder="SESSDATA 值"></textarea>
+        <div class="cred-btns">
+          <button class="primary" id="bsSave">保存</button>
+          <button id="bsCancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cred-status" id="credStatus" hidden></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PLATFORMS = {
+    weixin:   { name: "视频号", color: "#ffffff", light: true,
+      svg: '<ellipse cx="8.7" cy="12" rx="4.4" ry="7" fill="none" stroke="#F5993E" stroke-width="2.3"/><ellipse cx="15.3" cy="12" rx="4.4" ry="7" fill="none" stroke="#F5993E" stroke-width="2.3"/>' },
+    douyin:   { name: "抖音", color: "#161823",
+      svg: '<path fill="#fff" d="M15.6 3.4c.4 2.6 2 4.2 4.4 4.5v3.2c-1.7-.05-3.2-.6-4.4-1.5v7a4.9 4.9 0 1 1-3.5-4.7v3.3a1.8 1.8 0 1 0 1.5 1.78V3.4h2z"/>' },
+    kuaishou: { name: "快手", color: "#ff5000",
+      svg: '<rect fill="#fff" x="3" y="7" width="12.5" height="10" rx="2.6"/><path fill="#fff" d="M16.6 10.6l4.4-2.6v8l-4.4-2.6z"/>' },
+    toutiao:  { name: "头条", color: "#f04142",
+      svg: '<g transform="rotate(-7 12 12)"><rect x="0.8" y="3.6" width="22.4" height="16.8" rx="1.6" fill="#f04142"/><text x="12" y="16.4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif">头条</text></g>' },
+    bilibili: { name: "B站", color: "#fb7299",
+      svg: '<rect x="3.5" y="7.5" width="17" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.2 3.8l2.8 3M15.8 3.8l-2.8 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M9.3 12.2v2.6M14.7 12.2v2.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' }
+  };
+
+  function pfTile(key) {
+    var p = PLATFORMS[key];
+    if (!p) return "";
+    var style = p.light
+      ? "background:" + p.color + ";border:1px solid var(--border)"
+      : "background:" + p.color;
+    return '<span class="pf-tile" style="' + style + '">'
+      + '<svg viewBox="0 0 24 24">' + p.svg + "</svg></span>";
+  }
+  var DETECT = [
+    [/weixin\.qq\.com\/sph\/|channels\.weixin\.qq\.com\/finder-preview|finder-preview\/pages\/sph\?id=/, "weixin"],
+    [/v\.douyin\.com\/|douyin\.com\/video\/|iesdouyin\.com\/share\/video\//, "douyin"],
+    [/v\.kuaishou\.com\/|chenzhongtech\.com\/fw\/photo\//, "kuaishou"],
+    [/m\.toutiao\.com\/is\/|(?:m\.|www\.)toutiao\.com\/video\//, "toutiao"],
+    [/b23\.tv\/|bilibili\.com\/video\//, "bilibili"]
+  ];
+
+  var current = null;   // 当前解析结果
+  var busy = false;
+
+  // ---------- 工具 ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtDuration(ms) {
+    if (!ms) return "";
+    var s = Math.round(ms / 1000);
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return h > 0 ? h + ":" + p(m) + ":" + p(r) : m + ":" + p(r);
+  }
+  function showNotice(type, html) {
+    var n = $("notice");
+    n.className = "notice " + type;
+    n.innerHTML = html;
+  }
+  function hideNotice() { $("notice").className = "notice"; }
+
+  // ---------- 支持平台 logo(输入框上方) ----------
+  (function initHints() {
+    var box = $("hints"), html = "";
+    for (var k in PLATFORMS) {
+      html += '<span class="pf" data-pf="' + k + '">' + pfTile(k)
+        + '<span class="pf-name">' + esc(PLATFORMS[k].name) + "</span></span>";
+    }
+    box.innerHTML = html;
+  })();
+
+  // ---------- 平台实时识别 ----------
+  function detectPlatform(text) {
+    for (var i = 0; i < DETECT.length; i++) {
+      if (DETECT[i][0].test(text)) return DETECT[i][1];
+    }
+    return null;
+  }
+  var chipTimer = null;
+  $("urlInput").addEventListener("input", function () {
+    $("btnClearInput").hidden = !$("urlInput").value;
+    clearTimeout(chipTimer);
+    chipTimer = setTimeout(function () {
+      var key = detectPlatform($("urlInput").value.trim());
+      var box = $("hints"), items = box.children;
+      box.classList.toggle("detecting", !!key);
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle("hot", !!key
+          && items[i].getAttribute("data-pf") === key);
+      }
+    }, 120);
+  });
+  $("btnClearInput").onclick = function () {
+    $("urlInput").value = "";
+    $("btnClearInput").hidden = true;
+    var box = $("hints"), items = box.children;
+    box.classList.remove("detecting");
+    for (var i = 0; i < items.length; i++) items[i].classList.remove("hot");
+    $("urlInput").focus();
+  };
+
+  // ---------- 凭证获取提示(问号图标) ----------
+  (function initHelp() {
+    var btns = document.querySelectorAll(".help-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        var tip = $(this.getAttribute("data-tip"));
+        var willShow = tip.hidden;
+        for (var j = 0; j < btns.length; j++) {
+          btns[j].classList.remove("on");
+          $(btns[j].getAttribute("data-tip")).hidden = true;
+        }
+        if (willShow) {
+          tip.hidden = false;
+          this.classList.add("on");
+        }
+      };
+    }
+  })();
+
+  // ---------- 凭证浮窗 ----------
+  var LS_YB = "vh_yuanbao_cookie", LS_BS = "vh_bili_sessdata";
+
+  function maskVal(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (v.length <= 14) return new Array(v.length + 1).join("•");
+    return v.slice(0, 6) + "••••••" + v.slice(-4);
+  }
+  function setMaskView(id, v, server) {
+    var el = $(id);
+    if (v) { el.textContent = maskVal(v); el.className = "set"; }
+    else if (server) { el.textContent = "服务端已配置"; el.className = ""; }
+    else { el.textContent = "未配置"; el.className = ""; }
+  }
+  var serverCred = { weixin: false, bili: false };
+  function refreshCredViews() {
+    setMaskView("ybMask", localStorage.getItem(LS_YB), serverCred.weixin);
+    setMaskView("bsMask", localStorage.getItem(LS_BS), serverCred.bili);
+  }
+  function refreshCredStatus() {
+    fetch("/api/config").then(function (r) { return r.json(); }).then(function (d) {
+      serverCred.weixin = !!d.weixinCookie;
+      serverCred.bili = !!d.bilibiliSessdata;
+      var local = !!(localStorage.getItem(LS_YB) || localStorage.getItem(LS_BS));
+      $("cookieDot").className = "dot" + (serverCred.weixin || serverCred.bili || local ? " on" : "");
+      refreshCredViews();
+    }).catch(function () {});
+  }
+
+  function closeCredEdit(which) {
+    $(which + "Edit").hidden = true;
+    $(which + "View").hidden = false;
+  }
+  function openCredEdit(which, lsKey) {
+    var ta = $(which === "yb" ? "ybCookie" : "biliSess");
+    ta.value = localStorage.getItem(lsKey) || "";
+    $(which + "View").hidden = true;
+    $(which + "Edit").hidden = false;
+    ta.focus();
+  }
+
+  function bindCred(which, lsKey, saveId, cancelId, editId, viewId) {
+    $(editId).onclick = function () { openCredEdit(which, lsKey); };
+    $(cancelId).onclick = function () { closeCredEdit(which); };
+    $(saveId).onclick = function () {
+      var v = $(which === "yb" ? "ybCookie" : "biliSess").value.trim();
+      if (v) localStorage.setItem(lsKey, v);
+      closeCredEdit(which);
+      refreshCredViews();
+      refreshCredStatus();
+    };
+  }
+  bindCred("yb", LS_YB, "ybSave", "ybCancel", "ybEditBtn", "ybView");
+  bindCred("bs", LS_BS, "bsSave", "bsCancel", "bsEditBtn", "bsView");
+
+  function openModal() {
+    $("modalOverlay").hidden = false;
+    $("btnGear").setAttribute("aria-expanded", "true");
+    refreshCredViews();
+    refreshCredStatus();
+  }
+  function closeModal() {
+    $("modalOverlay").hidden = true;
+    $("btnGear").setAttribute("aria-expanded", "false");
+    closeCredEdit("yb");
+    closeCredEdit("bs");
+  }
+  $("btnGear").onclick = openModal;
+  $("btnModalClose").onclick = closeModal;
+  $("modalOverlay").onclick = function (e) {
+    if (e.target === $("modalOverlay")) closeModal();
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("modalOverlay").hidden) closeModal();
+  });
+  refreshCredViews();
+  refreshCredStatus();
+
+  // ---------- 解析 ----------
+  function doParse(page) {
+    var text = $("urlInput").value.trim();
+    if (!text) { showNotice("error", "请先粘贴链接"); return; }
+    if (busy) return;
+    busy = true;
+    hideNotice();
+    $("result").classList.remove("show");
+    $("btnParse").disabled = true;
+    $("btnParse").innerHTML = '<span class="spin"></span>解析';
+
+    var body = {
+      url: text,
+      cookie: localStorage.getItem("vh_yuanbao_cookie") || "",
+      sessdata: localStorage.getItem("vh_bili_sessdata") || ""
+    };
+    if (page) body.p = page;
+
+    fetch("/api/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).then(render).catch(function (e) {
+      showNotice("error", "请求失败:" + esc(e.message));
+    }).then(function () {
+      busy = false;
+      $("btnParse").disabled = false;
+      $("btnParse").textContent = "解析";
+    });
+  }
+
+  function render(d) {
+    if (d.error) {
+      current = null;
+      var warn = /Cookie|SESSDATA|图集|直播|开发中|不是.*视频|不支持/.test(d.error);
+      showNotice(warn ? "warn" : "error", esc(d.error));
+      return;
+    }
+    if (!d.isVideo) {
+      // 部分信息(如视频号未配置 Cookie):展示卡片但无下载操作
+      current = null;
+      showNotice("warn", esc(d.reason || "暂不支持该作品"));
+      if (d.title || d.author) {
+        renderMeta(d, true);
+        $("optsRow").className = "opts";
+        $("actionsRow").style.display = "none";
+        $("dlStatus").textContent = "";
+        $("result").classList.add("show");
+      }
+      return;
+    }
+    current = d;
+    renderMeta(d, true);
+    renderOpts(d);
+    $("actionsRow").style.display = "";
+    $("dlStatus").textContent = "";
+    $("result").classList.add("show");
+  }
+
+  var STAT_SVG = {
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.4V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6.5 5.5 12 5.5 21.5 12 21.5 12 17.5 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20.5S4 15.4 4 10a4.4 4.4 0 0 1 8-2.6A4.4 4.4 0 0 1 20 10c0 5.4-8 10.5-8 10.5z" fill="currentColor"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path d="M14.5 5.5l7 6.5-7 6.5v-3.6c-4.8.1-7.6 1.6-9.6 4.1.4-4.9 3.4-8.3 9.6-8.9V5.5z" fill="currentColor"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.4 9.8l6-.8z" fill="currentColor"/></svg>'
+  };
+  var STAT_ICON = { "播放": "eye", "点赞": "heart", "转发": "share", "收藏": "star" };
+
+  function renderMeta(d, withCover) {
+    $("title").textContent = d.title || "(无标题)";
+    $("author").textContent = d.author || "未知作者";
+    var items = [];
+    if (d.durationMs) items.push([STAT_SVG.clock, fmtDuration(d.durationMs)]);
+    (d.stats || []).forEach(function (s) {
+      var i = s.indexOf(" ");
+      var label = i > 0 ? s.slice(0, i) : "";
+      var value = i > 0 ? s.slice(i + 1) : s;
+      items.push([STAT_SVG[STAT_ICON[label] || "eye"],
+        (label ? label + " " : "") + value]);
+    });
+    $("stats").innerHTML = items.map(function (it) {
+      return '<span class="stat">' + it[0] + esc(it[1]) + "</span>";
+    }).join("");
+    var cover = $("cover");
+    if (withCover && d.cover) {
+      cover.src = d.cover; cover.style.display = "";
+    } else {
+      cover.style.display = "none";
+    }
+  }
+
+  function renderOpts(d) {
+    var row = $("optsRow"), q = $("qualitySel"), pg = $("pageSel");
+    q.innerHTML = ""; pg.innerHTML = "";
+    var show = false;
+    if (d.platform === "bilibili") {
+      show = true;
+      (d.qualities || []).forEach(function (it) {
+        var o = document.createElement("option");
+        o.value = it.qn; o.textContent = it.name;
+        if (it.qn === d.quality) o.selected = true;
+        q.appendChild(o);
+      });
+      if (!q.options.length) {
+        var o = document.createElement("option");
+        o.value = d.quality || 64; o.textContent = d.qualityName || "默认";
+        q.appendChild(o);
+      }
+      if ((d.pageCount || 1) > 1) {
+        pg.style.display = "";
+        (d.pages || []).forEach(function (it) {
+          var o = document.createElement("option");
+          o.value = it.page;
+          var mins = Math.round((it.durationSec || 0) / 60);
+          o.textContent = "P" + it.page + (it.part ? " · " + it.part.slice(0, 24) : "") +
+            (mins ? "(" + mins + "分钟)" : "");
+          if (it.page === d.selectedPage) o.selected = true;
+          pg.appendChild(o);
+        });
+      } else {
+        pg.style.display = "none";
+      }
+    }
+    row.className = "opts" + (show ? " show" : "");
+  }
+
+  // ---------- 下载 ----------
+  function buildParams() {
+    var p = JSON.parse(JSON.stringify(current.downloadParams || {}));
+    if (current.platform === "bilibili") {
+      var qn = parseInt($("qualitySel").value, 10);
+      if (qn) p.qn = qn;
+    }
+    return p;
+  }
+  function downloadUrl(mode) {
+    var qs = new URLSearchParams({
+      platform: current.platform,
+      params: JSON.stringify(buildParams()),
+      mode: mode,
+      sessdata: localStorage.getItem("vh_bili_sessdata") || ""
+    });
+    return "/api/download?" + qs.toString();
+  }
+  // 统一下载:fetch 流式收 blob 强制保存(避免浏览器播放器/JSON 错误页);
+  // 直连失败自动回退中转;失败时展示服务端中文错误
+  function setStatus(t) { $("dlStatus").textContent = t; }
+  function downloadFile(mode, btn) {
+    var chunks = [], received = 0;
+    setStatus(mode === "redirect" ? "连接中…" : "下载已开始…");
+    return fetch(downloadUrl(mode)).then(function (resp) {
+      if (!resp.ok) {
+        return resp.json().then(function (j) {
+          throw new Error(j.error || ("HTTP " + resp.status));
+        }, function () {
+          throw new Error("HTTP " + resp.status);
+        });
+      }
+      var reader = resp.body.getReader();
+      var pump = function () {
+        return reader.read().then(function (r) {
+          if (r.done) return;
+          chunks.push(r.value);
+          received += r.value.length;
+          setStatus("下载中 " + (received / 1048576).toFixed(1) + " MB");
+          return pump();
+        });
+      };
+      return pump();
+    }).then(function () {
+      var url = URL.createObjectURL(new Blob(chunks, { type: "video/mp4" }));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = clientFilename();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      setStatus("下载完成");
+    }).catch(function (e) {
+      if (mode === "redirect") {
+        setStatus("直连失败,改用中转…");
+        return downloadFile("relay", btn);
+      }
+      showNotice("error", esc(e.message || String(e)));
+      setStatus("");
+    }).then(function () {
+      btn.disabled = false;
+      setTimeout(function () {
+        if ($("dlStatus").textContent === "下载已开始…"
+          || $("dlStatus").textContent === "下载中 0.0 MB") {
+          $("dlStatus").textContent = "";
+        }
+      }, 6000);
+    });
+  }
+  $("btnDownload").onclick = function () {
+    if (!current || this.disabled) return;
+    this.disabled = true;
+    downloadFile("relay", this);
+  };
+  var QN_NAMES = {16: "360P", 32: "480P", 64: "720P", 80: "1080P",
+    112: "1080P 高码率", 116: "1080P 60帧", 120: "4K"};
+  function clientFilename() {
+    var t = (current.title || "").replace(/[\\/:*?"<>|\r\n\t]+/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 80);
+    var base = t || (current.platform + "_video");
+    if (current.platform === "bilibili") {
+      if ((current.pageCount || 1) > 1) {
+        base += "_P" + String(current.selectedPage || 1).padStart(2, "0");
+      }
+      var qn = parseInt($("qualitySel").value, 10);
+      if (QN_NAMES[qn]) base += "_" + QN_NAMES[qn];
+    }
+    return base + ".mp4";
+  }
+  // 直连:fetch 跟随 302 直拉 CDN,转 blob 强制下载(不经浏览器播放器);失败回退中转
+  $("btnDirect").onclick = function () {
+    if (!current || this.disabled) return;
+    this.disabled = true;
+    downloadFile("redirect", this);
+  };
+
+  // ---------- 事件 ----------
+  $("btnParse").onclick = function () { doParse(); };
+  $("urlInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") doParse();
+  });
+  $("pageSel").addEventListener("change", function (e) {
+    var p = parseInt(e.target.value, 10);
+    if (p) doParse(p);
+  });
+})();
+</script>
+</body>
+</html>
