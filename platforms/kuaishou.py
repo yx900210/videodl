@@ -125,7 +125,8 @@ def parse(text, opts=None):
     base.update({
         "isVideo": True,
         "cover": cover,
-        "durationMs": (photo.get("duration") or 0) * 1000,
+        # photo.duration 单位为毫秒(勿再 ×1000)
+        "durationMs": photo.get("duration") or 0,
         "stats": stats,
         "videoUrl": urls[0],
         "downloadParams": {"url": urls[0], "title": caption,

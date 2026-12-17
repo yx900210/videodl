@@ -191,7 +191,6 @@ class Handler(BaseHTTPRequestHandler):
             for _ in range(5):
                 req = urllib.request.Request(cur, headers=dict(headers or {}))
                 req.add_header("User-Agent", UA_DESKTOP)
-                req.add_header("Range", "bytes=0-0")
                 try:
                     with opener.open(req, timeout=20) as r:
                         r.read(0)
@@ -291,10 +290,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not ok:
                     raise last_err
                 if not sent:
-                    # 首块数据已就绪才发响应头:杜绝静默空文件
+                    # 首块数据已就绪才发响应头:杜绝静默空文件;
+                    # 上游带 Content-Length 时透传,浏览器可显示进度与速度
                     self.send_response(200)
                     self.send_header("Content-Type", "video/mp4")
                     self.send_header("Accept-Ranges", "bytes")
+                    ulen = upstream.headers.get("Content-Length")
+                    if ulen and len(urls) == 1:
+                        self.send_header("Content-Length", ulen)
                     quoted = urllib.parse.quote(filename.encode("utf-8"))
                     self.send_header("Content-Disposition",
                                      "attachment; filename*=UTF-8''%s" % quoted)
