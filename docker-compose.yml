@@ -1,0 +1,14 @@
+services:
+  videodl:
+    image: ghcr.io/yx900210/videodl:latest
+    container_name: videodl
+    restart: unless-stopped
+    ports:
+      - "8420:8420"
+    environment:
+      # 可选:服务端凭证(网页设置面板粘贴的值优先于这里)
+      YUANBAO_COOKIE: ""
+      BILI_SESSDATA: ""
+    # 可选:用配置文件代替环境变量
+    # volumes:
+    #   - ./config.json:/app/config.json:ro
