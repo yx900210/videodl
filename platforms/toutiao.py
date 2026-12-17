@@ -4,12 +4,13 @@
 
 链接形态:m.toutiao.com/is/<code> 短链或 toutiao.com/video/<id>。
 解析链路:作品页 → RENDER_DATA(URL 编码 JSON)→ articleInfo →
-playAuthTokenV2(base64 预签名 VOD 凭证)→ GetPlayInfo → 最高清 MP4 直链。
+playAuthTokenV2(base64 预签名 VOD 凭证)→ GetPlayInfo → 逐条测速选最快 MP4 直链。
 """
 
 import base64
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -69,6 +70,35 @@ def _get_play_info(play_auth_token):
     return play_list
 
 
+def _probe_speed(url, window=0.5, cap=1048576):
+    """快速测速:限时 window 秒读取至多 cap 字节,返回 MB/s(失败 0)。"""
+    req = urllib.request.Request(
+        url, headers={"User-Agent": UA_MOBILE, "Range": "bytes=0-%d" % (cap - 1)})
+    t0 = time.time()
+    n = 0
+    try:
+        with urllib.request.urlopen(req, timeout=window + 2.0) as r:
+            while n < cap and time.time() - t0 < window:
+                b = r.read(131072)
+                if not b:
+                    break
+                n += len(b)
+    except Exception:  # noqa: BLE001
+        return 0.0
+    return (n / max(time.time() - t0, 0.05)) / 1048576
+
+
+def pick_fastest(play_list):
+    """VOD 各直链分片冷热随机(同视频不同清晰度速度可差 20 倍),
+    纯按码率选会押中冷分片;逐个快速测速后选最快者。"""
+    cands = [p for p in play_list if p.get("MainPlayUrl")]
+    if not cands:
+        return max(play_list, key=lambda p: (p.get("Height") or 0, p.get("Bitrate") or 0))
+    scored = [(p, _probe_speed(p["MainPlayUrl"])) for p in cands]
+    return max(scored, key=lambda t: (t[1], t[0].get("Height") or 0,
+                                      t[0].get("Bitrate") or 0))[0]
+
+
 def parse(text, opts=None):
     page_url = _extract_page_url(text.strip())
     try:
@@ -111,7 +141,7 @@ def parse(text, opts=None):
         return base
 
     play_list = _get_play_info(play_auth)
-    best = max(play_list, key=lambda p: (p.get("Height") or 0, p.get("Bitrate") or 0))
+    best = pick_fastest(play_list)
     main_url = best.get("MainPlayUrl") or ""
     if not main_url:
         raise ValueError("播放信息中无直链(MainPlayUrl 为空)")
